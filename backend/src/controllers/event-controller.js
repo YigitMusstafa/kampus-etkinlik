@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { Event } from "../models/event-model.js";
 import { todayStart } from "../utils/date.js";
 
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+const KORUNAN_ALANLAR = ["_id", "owner", "createdAt", "updatedAt", "__v"];
 
 function notFound(res) {
   return res.status(404)
@@ -51,10 +51,11 @@ export async function getEventById(req, res, next) {
   }
 }
 
-// POST /events
+// POST /events (owner body'den değil token'dan)
 export async function createEvent(req, res, next) {
   try {
-    const event = await Event.create(req.body ?? {});
+    // önce body, sonra owner: body'deki sahte owner ezilir
+    const event = await Event.create({ ...req.body, owner: req.user.id });
     res.status(201).json(event);
   } catch (err) {
     if (err.name === "ValidationError") {
