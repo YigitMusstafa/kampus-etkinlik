@@ -55,3 +55,14 @@ export async function login(req, res, next) {
     next(err);
   }
 }
+
+// GET /auth/me (önce auth middleware: req.user.id dolu)
+export async function me(req, res, next) {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) return hata(res, 401, "User not found"); // silinmiş olabilir
+    res.json(user);
+  } catch (err) {
+    next(err);
+  }
+}
