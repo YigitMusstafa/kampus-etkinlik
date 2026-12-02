@@ -4,6 +4,14 @@ import { connectDatabase } from "./config/database.js";
 
 const PORT = process.env.PORT || 3000;
 
+// secret'ın koda yazılmış yedeği yok; .env'de yoksa sunucu açılmaz
+for (const ad of ["JWT_SECRET", "JWT_EXPIRES_IN"]) {
+  if (!process.env[ad]) {
+    console.error(`${ad} tanımlı değil (.env)`);
+    process.exit(1);
+  }
+}
+
 try {
   await connectDatabase();
   app.listen(PORT, () =>
