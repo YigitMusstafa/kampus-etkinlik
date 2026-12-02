@@ -9,6 +9,16 @@ function notFound(res) {
     .json({ error: { message: "Event not found" } });
 }
 
+function forbidden(res) {
+  return res.status(403)
+    .json({ error: { message: "You are not the owner of this event" } });
+}
+
+// owner ObjectId, req.user.id metin: === için önce aynı türe çevir
+function isOwner(event, req) {
+  return String(event.owner) === req.user.id;
+}
+
 // GET /events (?search=git&category=Atölye isteğe bağlı)
 export async function getEvents(req, res, next) {
   try {
@@ -66,10 +76,14 @@ export async function createEvent(req, res, next) {
   }
 }
 
-// PATCH /events/:id (sadece gönderilen alanlar değişir)
+// PATCH /events/:id (yalnızca sahibi; sadece gönderilen alanlar değişir)
 export async function updateEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    // önce bul, sonra kimin olduğuna bak, en son değiştir
+    const found = await Event.findById(req.params.id);
+    if (!found) return notFound(res);
+    if (!isOwner(found, req)) return forbidden(res);
     const body = req.body ?? {};
     if (Object.keys(body).length === 0) {
       return res.status(400).json({ error: { message: "Body is empty" } });
@@ -94,12 +108,14 @@ export async function updateEvent(req, res, next) {
   }
 }
 
-// DELETE /events/:id (204, gövde yok)
+// DELETE /events/:id (yalnızca sahibi; 204, gövde yok)
 export async function deleteEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
-    const event = await Event.findByIdAndDelete(req.params.id);
+    const event = await Event.findById(req.params.id);
     if (!event) return notFound(res); // ikinci silme de buraya
+    if (!isOwner(event, req)) return forbidden(res);
+    await event.deleteOne();
     res.status(204).end();
   } catch (err) {
     next(err);
