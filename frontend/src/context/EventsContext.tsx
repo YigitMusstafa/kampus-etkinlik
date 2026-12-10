@@ -1,10 +1,14 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { CampusEvent, Category, EventFormData } from "../types/campus-event";
-import { events as initialEvents } from "../data/events";
+import { getEvents } from "../api/event-service";
+import { getErrorMessage } from "../api/client";
+import { toApiDate } from "../utils/format-date";
 
-// Liste ve üç fonksiyon tek yerde: sayfalar props beklemeden useEvents() ile alır
+// Liste, durumu ve üç fonksiyon tek yerde: sayfalar props beklemeden useEvents() ile alır
 interface EventsContextValue {
   events: CampusEvent[];
+  loading: boolean;
+  error: string;
   addEvent: (data: EventFormData) => void;
   updateEvent: (id: string, data: EventFormData) => void;
   deleteEvent: (id: string) => void;
@@ -15,19 +19,37 @@ const EventsContext = createContext<EventsContextValue | null>(null);
 // toEvent: form verisini CampusEvent'e çevirir
 function toEvent(id: string, data: EventFormData): CampusEvent {
   return {
-    id,
+    _id: id,
     title: data.title.trim(),
     category: data.category as Category,
     capacity: Number(data.capacity),
-    date: data.date,
+    date: toApiDate(data.date),
     time: data.time,
     location: data.location.trim(),
     description: data.description.trim(),
+    owner: "",
   };
 }
 
 export function EventsProvider({ children }: { children: ReactNode }) {
-  const [events, setEvents] = useState(initialEvents);
+  // Sahte liste yok: boş başlar, API'den dolar
+  const [events, setEvents] = useState<CampusEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // [] : yalnızca ilk açılışta bir kez (yoksa istek sonsuz döngüde tekrar eder)
+  useEffect(() => {
+    async function load() {
+      try {
+        setEvents(await getEvents());
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
 
   // push, splice yok: eski dizi değişirse React farkı görmez; her seferinde yeni dizi
   function addEvent(data: EventFormData) {
@@ -35,17 +57,17 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   }
 
   function updateEvent(id: string, data: EventFormData) {
-    // Formda afiş alanı yok: etkinliğin afişi varsa korunur
     setEvents(events.map((e) =>
-      e.id === id ? { ...toEvent(id, data), image: e.image } : e));
+      e._id === id ? { ...toEvent(id, data), owner: e.owner } : e));
   }
 
   function deleteEvent(id: string) {
-    setEvents(events.filter((e) => e.id !== id));
+    setEvents(events.filter((e) => e._id !== id));
   }
 
   return (
-    <EventsContext.Provider value={{ events, addEvent, updateEvent, deleteEvent }}>
+    <EventsContext.Provider
+      value={{ events, loading, error, addEvent, updateEvent, deleteEvent }}>
       {children}
     </EventsContext.Provider>
   );

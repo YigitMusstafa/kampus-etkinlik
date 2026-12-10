@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useEvents } from "../context/EventsContext";
 import { findEventById } from "../utils/filter-events";
+import { toInputDate } from "../utils/format-date";
 import EventForm from "../components/forms/EventForm";
 import NotFoundPage from "./NotFoundPage";
 
@@ -12,13 +13,15 @@ function EditEventPage() {
   const event = findEventById(events, id ?? "");
   if (!event) return <NotFoundPage />;
 
-  // Etkinlikte kontenjan sayı, formda metin: String(...)
+  // Kontenjan sayı → metin; tarih API biçiminden kutunun biçimine
   return (
-    <EventForm initialData={{ ...event,
-        capacity: String(event.capacity) }}
+    <EventForm initialData={{
+        title: event.title, category: event.category,
+        capacity: String(event.capacity), date: toInputDate(event.date),
+        time: event.time, location: event.location, description: event.description }}
       submitText="Güncelle"
       onSubmit={(data) => {
-        updateEvent(event.id, data);
+        updateEvent(event._id, data);
         navigate("/admin");
       }} />
   );

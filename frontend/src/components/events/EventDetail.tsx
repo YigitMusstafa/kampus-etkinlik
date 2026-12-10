@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { CampusEvent } from "../../types/campus-event";
-import { formatDate } from "../../utils/format-date";
+import { formatDate, toInputDate } from "../../utils/format-date";
 
 interface EventDetailProps {
   event: CampusEvent;
@@ -22,7 +22,7 @@ function EventDetail({ event }: EventDetailProps) {
         <dl>
           <dt>Tarih</dt>
           <dd>
-            <time dateTime={`${event.date}T${event.time}`}>
+            <time dateTime={`${toInputDate(event.date)}T${event.time}`}>
               {formatDate(event.date)}, {event.time}
             </time>
           </dd>
@@ -40,7 +40,7 @@ function EventDetail({ event }: EventDetailProps) {
 
       <p className="butonlar">
         <Link className="buton geri" to="/events">Listeye dön</Link>
-        <Link className="buton" to={`/admin/${event.id}/edit`}>Bu etkinliği güncelle</Link>
+        <Link className="buton" to={`/admin/${event._id}/edit`}>Bu etkinliği güncelle</Link>
       </p>
     </article>
   );

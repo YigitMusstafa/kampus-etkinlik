@@ -11,11 +11,11 @@ function EventList({ events, emptyText }: EventListProps) {
   // Dizi boşsa sadece mesaj
   if (events.length === 0) return <p className="sonuc">{emptyText}</p>;
 
-  // key index değil id: filtre değişince sıra değişir
+  // key index değil _id: filtre değişince sıra değişir
   return (
     <>
       {events.map((event) => (
-        <EventCard key={event.id} event={event} />
+        <EventCard key={event._id} event={event} />
       ))}
     </>
   );
