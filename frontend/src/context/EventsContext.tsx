@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { CampusEvent, Category, EventFormData } from "../types/campus-event";
-import { getEvents } from "../api/event-service";
+import { createEvent, getEvents, type EventBody } from "../api/event-service";
 import { getErrorMessage } from "../api/client";
 import { toApiDate } from "../utils/format-date";
 
@@ -9,17 +9,17 @@ interface EventsContextValue {
   events: CampusEvent[];
   loading: boolean;
   error: string;
-  addEvent: (data: EventFormData) => void;
+  addEvent: (data: EventFormData) => Promise<void>;
   updateEvent: (id: string, data: EventFormData) => void;
   deleteEvent: (id: string) => void;
 }
 
 const EventsContext = createContext<EventsContextValue | null>(null);
 
-// toEvent: form verisini CampusEvent'e çevirir
-function toEvent(id: string, data: EventFormData): CampusEvent {
+// toBody: form verisini API'nin beklediği gövdeye çevirir
+// (kontenjan sayı, tarih GG-AA-YYYY; owner yok, sahibi backend token'dan belirler)
+function toBody(data: EventFormData): EventBody {
   return {
-    _id: id,
     title: data.title.trim(),
     category: data.category as Category,
     capacity: Number(data.capacity),
@@ -27,7 +27,6 @@ function toEvent(id: string, data: EventFormData): CampusEvent {
     time: data.time,
     location: data.location.trim(),
     description: data.description.trim(),
-    owner: "",
   };
 }
 
@@ -51,14 +50,16 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     load();
   }, []);
 
-  // push, splice yok: eski dizi değişirse React farkı görmez; her seferinde yeni dizi
-  function addEvent(data: EventFormData) {
-    setEvents([...events, toEvent(`event-${Date.now()}`, data)]);
+  // Önce API, sonra state. Listeye form verisi değil backend'in yanıtı eklenir:
+  // _id ve owner yalnızca yanıtta var. Hata olursa fırlar, form yakalar.
+  async function addEvent(data: EventFormData) {
+    const created = await createEvent(toBody(data));
+    setEvents((prev) => [...prev, created]);
   }
 
   function updateEvent(id: string, data: EventFormData) {
     setEvents(events.map((e) =>
-      e._id === id ? { ...toEvent(id, data), owner: e.owner } : e));
+      e._id === id ? { ...e, ...toBody(data) } : e));
   }
 
   function deleteEvent(id: string) {

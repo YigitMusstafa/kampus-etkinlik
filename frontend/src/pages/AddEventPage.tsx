@@ -16,9 +16,9 @@ function AddEventPage() {
   return (
     <EventForm initialData={emptyForm}
       submitText="Kaydet"
-      onSubmit={(data) => {
-        addEvent(data);
-        navigate("/admin"); // kayıttan sonra tabloya dön
+      onSubmit={async (data) => {
+        await addEvent(data); // hata olursa fırlar, form mesajı gösterir
+        navigate("/admin"); // başarılıysa tabloya dön
       }} />
   );
 }

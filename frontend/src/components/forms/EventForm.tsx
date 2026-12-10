@@ -1,13 +1,14 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Category, EventFormData, EventFormErrors } from "../../types/campus-event";
 import { validateEvent } from "../../utils/validate-event";
+import { getErrorMessage } from "../../api/client";
 
 const categories: Category[] = ["Atölye", "Seminer", "Söyleşi", "Yarışma"];
 
 interface EventFormProps {
   initialData: EventFormData;
   submitText: string;
-  onSubmit: (data: EventFormData) => void;
+  onSubmit: (data: EventFormData) => Promise<void>;
 }
 
 // Form kaydetmeyi bilmez: geçerli veriyi sayfaya verir (Ekle ve Güncelle aynı form)
@@ -15,6 +16,9 @@ function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
   // Bütün alanların değeri tek state nesnesinde (controlled form)
   const [data, setData] = useState<EventFormData>(initialData);
   const [errors, setErrors] = useState<EventFormErrors>({});
+  const [serverError, setServerError] = useState(""); // backend'in mesajı (401, 400, 403…)
+  const [submitting, setSubmitting] = useState(false); // istek sürerken buton kilitli
+  const busy = useRef(false); // aynı anda gelen ikinci tıklama yeniden render'ı beklemeden durur
 
   // Tek fonksiyon bütün alanlara yeter: [e.target.name] hangi alanın değiştiğini söyler
   function handleChange(
@@ -23,16 +27,31 @@ function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
     setData({ ...data, [e.target.name]: e.target.value });
   }
 
-  // Gönder → doğrula → hata yoksa yukarı bildir
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  // Gönder → doğrula → hata yoksa yukarı bildir ve bekle
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy.current) return; // çift gönderim yok
     const found = validateEvent(data);
     setErrors(found);
-    if (Object.keys(found).length === 0) onSubmit(data);
+    if (Object.keys(found).length > 0) return;
+
+    busy.current = true;
+    setSubmitting(true);
+    setServerError("");
+    try {
+      await onSubmit(data); // başarılıysa sayfa yönetime geçer
+    } catch (err) {
+      // Kullanıcı sayfada kalır, yazdıkları silinmez; düzeltip yeniden gönderir
+      setServerError(getErrorMessage(err));
+      busy.current = false;
+      setSubmitting(false);
+    }
   }
 
   // noValidate: tarayıcının kendi balonları değil, bizim mesajlarımız
   return (
+    <>
+    {serverError && <p className="hata-kutusu" role="alert">{serverError}</p>}
     <form noValidate onSubmit={handleSubmit}>
       <p className="form-not">Yıldızlı (*) alanlar zorunludur.</p>
 
@@ -99,8 +118,11 @@ function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
         <span className="hata">{errors.description}</span>
       </p>
 
-      <button type="submit">{submitText}</button>
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Gönderiliyor…" : submitText}
+      </button>
     </form>
+    </>
   );
 }
 

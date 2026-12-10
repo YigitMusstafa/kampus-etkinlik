@@ -20,7 +20,7 @@ function EditEventPage() {
         capacity: String(event.capacity), date: toInputDate(event.date),
         time: event.time, location: event.location, description: event.description }}
       submitText="Güncelle"
-      onSubmit={(data) => {
+      onSubmit={async (data) => {
         updateEvent(event._id, data);
         navigate("/admin");
       }} />
