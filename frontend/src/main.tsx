@@ -4,13 +4,16 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import { EventsProvider } from './context/EventsContext.tsx'
+import { AuthProvider } from './context/AuthContext.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <EventsProvider>
-        <App />
-      </EventsProvider>
+      <AuthProvider>
+        <EventsProvider>
+          <App />
+        </EventsProvider>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 )
