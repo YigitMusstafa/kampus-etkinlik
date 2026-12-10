@@ -17,12 +17,19 @@ const pageTitles = [
 const notFound = "Sayfa bulunamadı";
 
 // Başlık adresten: detayda etkinliğin adı, diğer sayfalarda sabit
-function pageTitle(pathname: string, events: CampusEvent[]): string {
+// (liste API'den gelirken etkinlik henüz bilinmez: "Yükleniyor…")
+function pageTitle(pathname: string, events: CampusEvent[], loading: boolean): string {
   const detail = matchPath("/events/:id", pathname);
-  if (detail) return findEventById(events, detail.params.id ?? "")?.title ?? notFound;
+  if (detail) {
+    if (loading) return "Yükleniyor…";
+    return findEventById(events, detail.params.id ?? "")?.title ?? notFound;
+  }
 
   const edit = matchPath("/admin/:id/edit", pathname);
-  if (edit) return findEventById(events, edit.params.id ?? "") ? "Etkinlik Güncelle" : notFound;
+  if (edit) {
+    if (loading) return "Yükleniyor…";
+    return findEventById(events, edit.params.id ?? "") ? "Etkinlik Güncelle" : notFound;
+  }
 
   return pageTitles.find((p) => matchPath(p.path, pathname))?.title ?? notFound;
 }
@@ -30,8 +37,8 @@ function pageTitle(pathname: string, events: CampusEvent[]): string {
 // children: menü başlık şeridinin içinde durur (CSS: header grid)
 function Header({ children }: { children?: ReactNode }) {
   const { pathname } = useLocation();
-  const { events } = useEvents();
-  const title = pageTitle(pathname, events);
+  const { events, loading } = useEvents();
+  const title = pageTitle(pathname, events, loading);
 
   useEffect(() => {
     document.title = `Kampüs Etkinlikleri — ${title}`;
