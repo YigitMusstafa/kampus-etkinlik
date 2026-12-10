@@ -164,6 +164,8 @@ button {
 .kart > a:last-child:hover,
 .buton:hover,
 button:hover { background: var(--renk-yazi); }
+/* İstek sürerken kilitli buton (Giriş yapılıyor…, Gönderiliyor…) */
+button:disabled { opacity: 0.6; cursor: wait; }
 
 .kart > a:last-child::after { content: "→"; content: "→" / ""; margin-left: var(--bosluk-s); }
 .geri::before { content: "←"; content: "←" / ""; margin-right: 0.4em; }

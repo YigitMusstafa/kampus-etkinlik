@@ -1,30 +1,49 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import { useAuth } from "../context/AuthContext";
+import { getErrorMessage } from "../api/client";
 
 interface LoginErrors {
   email?: string;
   password?: string;
 }
 
-// Bu sprintte sadece sayfa: bilgiler hiçbir yere gönderilmez, kimse "giriş yapmış" olmaz
 function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<LoginErrors>({});
-  const [sent, setSent] = useState(false); // form geçerli mi
+  const [serverError, setServerError] = useState(""); // backend'in cevabı, formun üstünde
+  const [submitting, setSubmitting] = useState(false); // istek sürerken buton kilitli
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // 1. vizedeki alan kontrolleri
     const found: LoginErrors = {};
     if (!email.includes("@")) found.email = "Geçerli bir e-posta girin.";
     if (password.length < 6) found.password = "Şifre en az 6 karakter olmalı.";
     setErrors(found);
-    setSent(Object.keys(found).length === 0);
+    if (Object.keys(found).length > 0) return;
+
+    // 2. geçtiyse API
+    setSubmitting(true);
+    setServerError("");
+    try {
+      await login(email, password);
+      navigate("/admin"); // 3. başarılıysa yönetim sayfası
+    } catch (err) {
+      // 4. hata: hangisinin yanlış olduğu söylenmez
+      setServerError(axios.isAxiosError(err) && err.response?.status === 401
+        ? "E-posta ya da şifre hatalı." : getErrorMessage(err));
+      setSubmitting(false);
+    }
   }
 
   return (
     <>
-      {sent && <p className="basari-kutusu">Form geçerli. Gerçek giriş Sprint 10'da eklenecek.</p>}
+      {serverError && <p className="hata-kutusu" role="alert">{serverError}</p>}
 
       <form noValidate onSubmit={handleSubmit}>
         <p>
@@ -43,7 +62,9 @@ function LoginPage() {
           <span className="hata">{errors.password}</span>
         </p>
 
-        <button type="submit">Giriş yap</button>
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Giriş yapılıyor…" : "Giriş yap"}
+        </button>
       </form>
 
       <p className="butonlar">
