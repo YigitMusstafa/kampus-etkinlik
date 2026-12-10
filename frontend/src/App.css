@@ -87,6 +87,14 @@ nav a {
 nav a:hover { background: var(--renk-yari); }
 nav a[aria-current="page"] { background: var(--renk-zemin); }
 nav a:focus-visible { outline-color: var(--renk-yazi); }
+/* Giriş yapılmışsa: kullanıcının adı ve Çıkış, menünün sağında */
+.oturum {
+    display: flex;
+    align-items: center;
+    gap: var(--bosluk-s);
+    margin: 0 0 0 auto;
+    font-weight: bold;
+}
 
 /* ---------- Sayfa gövdesi ---------- */
 main {

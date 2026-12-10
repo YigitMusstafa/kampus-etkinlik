@@ -21,18 +21,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sayfa yenilenince state sıfırlanır ama token localStorage'da durur
   useEffect(() => {
     if (localStorage.getItem("token") === null) return; // yapacak bir şey yok
+    // ignore: bırakılan isteğin geç gelen cevabı (ör. çıkıştan sonra) kullanıcıyı geri yazmasın
+    let ignore = false;
     async function restore() {
       try {
-        setUser(await getCurrentUser());
+        const me = await getCurrentUser();
+        if (!ignore) setUser(me);
       } catch (err) {
         // 401: token'ın süresi dolmuş ya da bozuk → sil
-        if (axios.isAxiosError(err) && err.response?.status === 401)
+        if (!ignore && axios.isAxiosError(err) && err.response?.status === 401)
           localStorage.removeItem("token");
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     }
     restore();
+    return () => { ignore = true; };
   }, []);
 
   async function login(email: string, password: string) {
