@@ -3,11 +3,13 @@ import { useParams } from "react-router-dom";
 import type { CampusEvent } from "../types/campus-event";
 import { getEventById } from "../api/event-service";
 import { getErrorMessage } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import EventDetail from "../components/events/EventDetail";
 
 // Detay listeden bulunmaz: adres doğrudan açılabilir, sayfa kendi verisini ister
 function EventDetailPage() {
   const { id } = useParams(); // 1. adres
+  const { user } = useAuth();
   const [event, setEvent] = useState<CampusEvent | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,7 +38,8 @@ function EventDetailPage() {
   if (error || !event) return <p className="hata-kutusu" role="alert">{error}</p>;
 
   // Başlık (etkinliğin adı) Sprint 5'teki gibi üstteki şeritte, Header adresten bulur
-  return <EventDetail event={event} />;
+  // "Bu etkinliği güncelle" yalnızca sahibine
+  return <EventDetail event={event} canEdit={!!user && event.owner === user._id} />;
 }
 
 export default EventDetailPage;

@@ -385,6 +385,7 @@ form button { justify-self: start; }
     }
     .tablo td { display: block; padding: 4px var(--bosluk-s); border: 0; }
     .tablo td.islemler { display: flex; margin-top: var(--bosluk-s); }
+    .tablo td.islemler:empty { display: none; } /* başkasının etkinliği: düğme yok */
     .tablo td[data-baslik]::before {
         content: attr(data-baslik) ": ";
         font-weight: 700;

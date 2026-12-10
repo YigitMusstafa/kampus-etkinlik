@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { CampusEvent, Category, EventFormData } from "../types/campus-event";
-import { createEvent, getEvents, type EventBody } from "../api/event-service";
+import { createEvent, getEvents, type EventBody,
+  updateEvent as updateEventRequest, deleteEvent as deleteEventRequest,
+} from "../api/event-service";
 import { getErrorMessage } from "../api/client";
 import { toApiDate } from "../utils/format-date";
 
@@ -10,8 +12,8 @@ interface EventsContextValue {
   loading: boolean;
   error: string;
   addEvent: (data: EventFormData) => Promise<void>;
-  updateEvent: (id: string, data: EventFormData) => void;
-  deleteEvent: (id: string) => void;
+  updateEvent: (id: string, data: EventFormData) => Promise<void>;
+  deleteEvent: (id: string) => Promise<void>;
 }
 
 const EventsContext = createContext<EventsContextValue | null>(null);
@@ -57,13 +59,16 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     setEvents((prev) => [...prev, created]);
   }
 
-  function updateEvent(id: string, data: EventFormData) {
-    setEvents(events.map((e) =>
-      e._id === id ? { ...e, ...toBody(data) } : e));
+  // Eski etkinlik backend'in döndürdüğü yenisiyle değişir (map)
+  async function updateEvent(id: string, data: EventFormData) {
+    const updated = await updateEventRequest(id, toBody(data));
+    setEvents((prev) => prev.map((e) => (e._id === id ? updated : e)));
   }
 
-  function deleteEvent(id: string) {
-    setEvents(events.filter((e) => e._id !== id));
+  // İstek başarılıysa listeden çıkar (filter); önce ekrandan silinirse ekran yalan söyleyebilir
+  async function deleteEvent(id: string) {
+    await deleteEventRequest(id);
+    setEvents((prev) => prev.filter((e) => e._id !== id));
   }
 
   return (
